@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="4" fill="#090a0a"/>
+  <!-- Half-size geometry of the approved 48px homepage moon mark. -->
+  <g transform="translate(4 4) scale(.5)">
+    <circle cx="24" cy="24" r="23" fill="none" stroke="#c3c1b7" stroke-width="2"/>
+    <circle cx="22.02" cy="22.02" r="14.3" fill="#c3c1b7"/>
+    <circle cx="27.96" cy="20.04" r="12.76" fill="#1a1d1b"/>
+  </g>
+</svg>
