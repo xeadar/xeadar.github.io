@@ -58,6 +58,34 @@ async function mapLimit(items, limit, fn) {
   const worker = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
   await Promise.all(Array.from({ length: Math.min(items.length, limit) }, worker));
 }
+const temporaryStatuses = new Set([408, 429, 500, 502, 503, 504]);
+async function readPublicResource(url, headers, timeoutMs) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let delayMs = 2000 * 2 ** attempt;
+    try {
+      const response = await fetch(url, {
+        headers, redirect: "manual", signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (response.ok) {
+        const body = Buffer.from(await response.arrayBuffer());
+        return { response, body };
+      }
+      await response.body?.cancel();
+      if (!temporaryStatuses.has(response.status) || attempt === 3) return { response, body: null };
+      const hint = response.headers.get("retry-after");
+      if (hint) {
+        const wait = /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
+        if (Number.isFinite(wait)) delayMs = Math.max(delayMs, wait);
+        if (delayMs > 60000) return { response, body: null };
+      }
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+    console.warn("Temporary failure reading the public source. Retrying in " + delayMs + " ms.");
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+}
+
 function publicValue(key, value) {
   if (["reviewFormToken", "authorStudioHref", "readerKey", "identity_key", "access_token"].includes(key)) {
     throw new Error("Personal or management field in an anonymous page");
@@ -74,12 +102,9 @@ function publicValue(key, value) {
 async function readPage(path) {
   const url = new URL("/api/pages/page", backend);
   url.searchParams.set("path", path);
-  const response = await fetch(url, {
-    headers: { Origin: origin, Accept: "application/json" }, redirect: "error",
-    signal: AbortSignal.timeout(45000),
-  });
+  const { response, body } = await readPublicResource(url, { Origin: origin, Accept: "application/json" }, 45000);
   if (!response.ok) throw new Error("Guest page " + path + " returned HTTP " + response.status);
-  const { data } = JSON.parse(await response.text(), publicValue);
+  const { data } = JSON.parse(body.toString("utf8"), publicValue);
   assert.ok(data?.path === path && data.role === "guest" && data.hosted === false, "Expected guest response for " + path);
   assert.ok(data.content?.view && data.content.view !== "error", "Unavailable guest page " + path);
   if (data.content.view === "chapter") {
@@ -124,10 +149,9 @@ async function downloadAsset(target) {
       const ranged = item.bytes > 32 * 1024 * 1024;
       const end = ranged ? Math.min(offset + blockSize, item.bytes) - 1 : item.bytes - 1;
       const headers = ranged ? { Range: "bytes=" + offset + "-" + end } : {};
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(90000), redirect: "error" });
+      const { response, body: data } = await readPublicResource(url, headers, 90000);
       assert.equal(response.status, ranged ? 206 : 200, "Unexpected HTTP status for " + item.file);
       if (ranged) assert.equal(response.headers.get("content-range"), "bytes " + offset + "-" + end + "/" + item.bytes);
-      const data = Buffer.from(await response.arrayBuffer());
       assert.equal(data.length, end - offset + 1, "Incomplete file " + item.file);
       await file.writeFile(data);
       hash.update(data);
