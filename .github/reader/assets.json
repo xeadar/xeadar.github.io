@@ -1,0 +1,242 @@
+{
+  "/api/pages/stream/presentation/world-map-display.webp": {
+    "file": "world-map-display.webp",
+    "bytes": 1194506,
+    "sha256": "fa458e7b5e8b2fd777960560019548e52b1f219e7b8f8e7e6d42aeb349f834c7"
+  },
+  "/api/pages/stream/presentation/characters/shirada-card-v02.webp": {
+    "file": "characters/shirada-card-v02.webp",
+    "bytes": 368658,
+    "sha256": "e4ffd2e6d8a61a9ace5783c148a900f9682543129ababa217fb8e4344bf5e3ec"
+  },
+  "/api/pages/stream/presentation/characters/lulu-card-v01.webp": {
+    "file": "characters/lulu-card-v01.webp",
+    "bytes": 1499738,
+    "sha256": "dce70428af76e1b84422ec666058036216ffcc727f44a904f5c2cc0de77ac4a5"
+  },
+  "/api/pages/stream/presentation/characters/ginaldo-card-v01.webp": {
+    "file": "characters/ginaldo-card-v01.webp",
+    "bytes": 1761538,
+    "sha256": "a74d6a38e5ae3456111d7d8a1c39ffd586403b1d698fc264de8050a92ce30230"
+  },
+  "/api/pages/stream/presentation/characters/alice-card-v01.webp": {
+    "file": "characters/alice-card-v01.webp",
+    "bytes": 1611756,
+    "sha256": "d93f00b1ac5c612018cd1426bac832807d0887323ae11c42e1ecf041c87691cf"
+  },
+  "/api/pages/stream/presentation/characters/daniel-front-v01.webp": {
+    "file": "characters/daniel-front-v01.webp",
+    "bytes": 720410,
+    "sha256": "4c8d1df7fbf265e897ffd845f7b5b969cee75e21d00110bad0b91322411de78d"
+  },
+  "/api/pages/stream/presentation/characters/eveflora-front-v02.webp": {
+    "file": "characters/eveflora-front-v02.webp",
+    "bytes": 727028,
+    "sha256": "efa5f4438931711a576fb8908d6fc1a0914f7e6a3f47b44edc879b1beb186018"
+  },
+  "/api/pages/stream/presentation/characters/eckart-front-v02.webp": {
+    "file": "characters/eckart-front-v02.webp",
+    "bytes": 901618,
+    "sha256": "24c2c81e543241bd5f9addd6a781f7e09cba01c1db50336df3631fa7f6ccd038"
+  },
+  "/api/pages/stream/presentation/characters/milana-front-v02.webp": {
+    "file": "characters/milana-front-v02.webp",
+    "bytes": 514284,
+    "sha256": "39f847e1f91e36eeb00b5d789c9771c63cbebfac8cb8a97afe948f3a32bc4784"
+  },
+  "/api/pages/stream/presentation/characters/heinrico-front-v01.webp": {
+    "file": "characters/heinrico-front-v01.webp",
+    "bytes": 776348,
+    "sha256": "f2ab9406bdaa1b363f0e8250551c64dea31192bf0b7fba18ce430683da383b3e"
+  },
+  "/api/pages/stream/media/scene-01/content": {
+    "file": "art/scene-01.webp",
+    "bytes": 110510,
+    "sha256": "5e05853ebf5b3c2a97deb72214147907998f1e6d9af500e1b386ab5798321b2c"
+  },
+  "/api/pages/stream/media/scene-02/content": {
+    "file": "art/scene-02.webp",
+    "bytes": 144488,
+    "sha256": "8f51157089d75781640fb2ef59d80bbc67a9d470fd4260a4d32b185c16860ea0"
+  },
+  "/api/pages/stream/media/scene-03/content": {
+    "file": "art/scene-03.webp",
+    "bytes": 479000,
+    "sha256": "d646bb4f44e3d9478f21ec0c38b3ef5586d0a687fcfefce0fb4dfdcd64538a78"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-00/narration": {
+    "file": "reading/ch-00.mp3",
+    "bytes": 357552,
+    "sha256": "5b7265401d64f62c050214edf4370c88499e9de2781a093e1d9a4ac59080f9db"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-01/narration": {
+    "file": "reading/ch-01.mp3",
+    "bytes": 3471408,
+    "sha256": "33ae81ed9ea0c5414f54fc11a171884a1821f4dc76b5fa30477b5cf3cb140c40"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-02/narration": {
+    "file": "reading/ch-02.mp3",
+    "bytes": 6473232,
+    "sha256": "3c9d3078dc7e7dab4a97a5a75241ee222f912c4cf9430fe7051c9b545270e07f"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-03/narration": {
+    "file": "reading/ch-03.mp3",
+    "bytes": 6457680,
+    "sha256": "a5914e71c182fd2c31598c274d3095d60e81adb3f5d79c303e0a9946d2116bd4"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-04/narration": {
+    "file": "reading/ch-04.mp3",
+    "bytes": 6563232,
+    "sha256": "5723be04e7a48aeb01340e4da5f3f9db0de8f5bac911bc05d3ea3c62aab121f6"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-05/narration": {
+    "file": "reading/ch-05.mp3",
+    "bytes": 6601968,
+    "sha256": "48c97a17662f7458a0217e829813bc7a1ccf88562f2fc1157e9a227d8ce8d649"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-06/narration": {
+    "file": "reading/ch-06.mp3",
+    "bytes": 6652080,
+    "sha256": "e8d62c476eca935682ef74be5f62bce0878754d830b6a093afd2ba157ef171db"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-07/narration": {
+    "file": "reading/ch-07.mp3",
+    "bytes": 6646608,
+    "sha256": "8f8fa8e12776a3958ae76470d3a4bc535ec2e96a225c8550d3ca7f474f7823fc"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-08/narration": {
+    "file": "reading/ch-08.mp3",
+    "bytes": 6672384,
+    "sha256": "c39db37e1480cebb78d773173ff0ac36acf5702f58cd1801f3bccd75282b657e"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-09/narration": {
+    "file": "reading/ch-09.mp3",
+    "bytes": 6757776,
+    "sha256": "576386a1b2f07969557290bf9c5d06651980604160905049facc29b603f07ecb"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-10/narration": {
+    "file": "reading/ch-10.mp3",
+    "bytes": 6627744,
+    "sha256": "899e382373e330c4e0148d5a5e2505f3b03c2de08ebf479793a920345aeab63e"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-11/narration": {
+    "file": "reading/ch-11.mp3",
+    "bytes": 6667200,
+    "sha256": "9789924811fa9b2f3444b402a9e394771ff72040640d4acc8471724d573a38e8"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-12/narration": {
+    "file": "reading/ch-12.mp3",
+    "bytes": 6557760,
+    "sha256": "87e87779860fbc9476724b56c6dbc5bc89954843c1c94eb3c154e6cc39867740"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-13/narration": {
+    "file": "reading/ch-13.mp3",
+    "bytes": 6514704,
+    "sha256": "1572b58fb57c2171fb5c6a47ec8ba8fcf69d0478e4be6d587ca98ab786595d22"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-14/narration": {
+    "file": "reading/ch-14.mp3",
+    "bytes": 6390288,
+    "sha256": "c947c3599d095d8e27d64ab7ceb5d0e049e2c41ba770f940cff539a22e298949"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-15/narration": {
+    "file": "reading/ch-15.mp3",
+    "bytes": 6572448,
+    "sha256": "db5b08ae7ca3491b87af7b9a00cf58f2d53f9a338674ae9e396f64da4b492469"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-16/narration": {
+    "file": "reading/ch-16.mp3",
+    "bytes": 6584688,
+    "sha256": "710ff95689aaab97415c5228e0e5984a862cd5ad6a85d263f4367813a889e49c"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-17/narration": {
+    "file": "reading/ch-17.mp3",
+    "bytes": 6597072,
+    "sha256": "1813df559a974a55a213e66415a317bf51737c85f8c2d225b9992f5fad305dfe"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-18/narration": {
+    "file": "reading/ch-18.mp3",
+    "bytes": 6432336,
+    "sha256": "98e4243c721328837664e7cc5088e31993aa20d769c16cc5099ac03745282e6f"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-19/narration": {
+    "file": "reading/ch-19.mp3",
+    "bytes": 6640992,
+    "sha256": "d39e2e27463b5caae70acad71620bb23967ae2a2d128d8bb825a53c4f8dc5b83"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-20/narration": {
+    "file": "reading/ch-20.mp3",
+    "bytes": 6637536,
+    "sha256": "ec9da6247e5fd8a089d47ce47b224eaeaeebb23a71771dccd050f04cb3ba0bd7"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-21/narration": {
+    "file": "reading/ch-21.mp3",
+    "bytes": 6488208,
+    "sha256": "004490fef62a2ae6fa44b850953de3b909615f2b13e6242a44c7e97b00538323"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-22/narration": {
+    "file": "reading/ch-22.mp3",
+    "bytes": 6703488,
+    "sha256": "ea597a0346c00b7c174e34295bc7fd80d285f954389b0344a0f1b9ed60290400"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-23/narration": {
+    "file": "reading/ch-23.mp3",
+    "bytes": 6580224,
+    "sha256": "2888e7c166706b6415652415878e1acc8f74bec2c0859e0c99b38c5417bab9e7"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-24/narration": {
+    "file": "reading/ch-24.mp3",
+    "bytes": 6672816,
+    "sha256": "97a62300cc423470f90016dbd04c601f47380b620f6ecbe15813f77b02caf41c"
+  },
+  "/api/pages/stream/chapters/vol-1/ch-25/narration": {
+    "file": "reading/ch-25.mp3",
+    "bytes": 6777216,
+    "sha256": "35802e1cb2fe6a5ba758987905d5db4167f0f6fd213b69dd5818a7055f1fbbd4"
+  },
+  "/api/pages/stream/media/may-observation-never-fade/content": {
+    "file": "music/may-observation-never-fade.m4a",
+    "bytes": 5523638,
+    "sha256": "8322eb61562d294e4e258eaed8d911aa4834995abf4e8d2fb0fc6ce42cfbfc00"
+  },
+  "/api/pages/stream/media/may-observation-never-fade/master": {
+    "file": "music/may-observation-never-fade.wav",
+    "bytes": 30279712,
+    "sha256": "53013176eb13ff8358a72576ecad35936108994bd3f419acac9986cc00d5034e"
+  },
+  "/api/pages/stream/media/cry-beyond-the-mirror/content": {
+    "file": "music/cry-beyond-the-mirror.m4a",
+    "bytes": 6348099,
+    "sha256": "dba267032d29c26275286cd4aa26eed5d4708c3f8c07faa273735772c4c26ae2"
+  },
+  "/api/pages/stream/media/cry-beyond-the-mirror/master": {
+    "file": "music/cry-beyond-the-mirror.wav",
+    "bytes": 34998542,
+    "sha256": "e2bf84703c26668d222c7506ae9fc68d8efec530b23ce065d3bc31bfa0f6195e"
+  },
+  "/api/pages/stream/media/no-one-took-the-watch/content": {
+    "file": "music/no-one-took-the-watch.m4a",
+    "bytes": 7084957,
+    "sha256": "dd7dff72523f1deba907646d8c80368dc967d555104f8afd2b76ac6d9f789f1b"
+  },
+  "/api/pages/stream/media/no-one-took-the-watch/master": {
+    "file": "music/no-one-took-the-watch.wav",
+    "bytes": 41877776,
+    "sha256": "eaac0c085fbaddb028b704071936a47fe0111a4330b62fa0864135d9135a4a08"
+  },
+  "/api/pages/stream/media/no-08/content": {
+    "file": "music/no-08.m4a",
+    "bytes": 5837854,
+    "sha256": "4617f79694933c6c1cc47f5b8c1dd023f7e63d3daf419c543b1294b8422f5126"
+  },
+  "/api/pages/stream/media/no-08/master": {
+    "file": "music/no-08.wav",
+    "bytes": 47638122,
+    "sha256": "05a3fe6324a202b5070d5de0f6305932d81e0ae2ed85ed46d64d5bd3c5a67502"
+  },
+  "/api/pages/stream/media/vol1-pv-no08/content": {
+    "file": "films/pv-no08-4k.mp4",
+    "bytes": 646693437,
+    "sha256": "1c8eafab6ff57d41524ba21dedcf01fed3291be77db5a02c167a7d2f69cb0f4f"
+  }
+}
