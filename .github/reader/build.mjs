@@ -1,189 +1,133 @@
-// Build from the same anonymous responses an unsigned visitor is allowed to see.
-// Never write visitor responses, expiring media tickets or original works to Git.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cp, copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile, open } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const tools = dirname(fileURLToPath(import.meta.url));
+const root = resolve(tools, "../..");
 const require = createRequire(import.meta.url);
-const { renderGuest } = require(join(tools, "render.cjs"));
-const approvedAssets = JSON.parse(await readFile(join(tools, "assets.json"), "utf8"));
-const origin = "https://xeadar.github.io";
-const backend = "https://moon-arrow-v36-migration-review.sita2k.chatgpt.site";
-const mode = process.argv[2] || "guest";
-assert.ok(["guest", "live-only"].includes(mode));
-const output = resolve(process.argv[3] || "_site");
-const root = resolve(process.argv[4] || ".");
-assert.notEqual(output, root);
-const seenMedia = new Map();
-const pages = [];
-const basePages = ["/", "/read", "/world", "/world/map", "/systems", "/characters", "/art", "/music", "/films"];
-
+const { renderGuest } = require("./render.cjs");
+const [bundlePath, outputPath = "_site"] = process.argv.slice(2);
+assert.ok(bundlePath, "Provide the extracted GitHub Release bundle");
+const bundle = resolve(bundlePath);
+const output = resolve(outputPath);
 const shell = await readFile(join(root, "index.html"), "utf8");
-assert.ok(shell.includes('content="' + backend + '"') && shell.includes('<div id="root"></div>'));
+const clientTag = '<script type="module" src="/moon-pages-assets/reader-entry.js"></script>';
+const guestLogin = '<a class="button" href="/account/">登入</a>';
+const legacyRoutes = new Set(["/account", "/account/downloads", "/auth"]);
+
+const manifest = JSON.parse(await readFile(join(bundle, "manifest.json"), "utf8"));
+assert.equal(manifest.format, 1, "Unexpected works manifest format");
+const routes = execFileSync("git", ["ls-files", "-z", "--", "index.html", "*/index.html"], {
+  cwd: root,
+  encoding: "utf8",
+}).split("\0").filter(Boolean).map(path => "/" + path.replace(/(?:^|\/)index\.html$/, ""));
+const publicRoutes = routes.filter(route => !legacyRoutes.has(route)).sort();
+assert.deepEqual(Object.keys(manifest.pages).sort(), publicRoutes, "Visitor routes differ from the release bundle");
+assert.ok([...legacyRoutes].every(route => routes.includes(route)), "Missing legacy reader route");
+
+const registry = JSON.parse(await readFile(join(tools, "assets.json"), "utf8"));
+const workFiles = Object.values(registry).map(item => "works/" + item.file).sort();
+assert.deepEqual(Object.keys(manifest.works).sort(), workFiles, "Unexpected works in the release bundle");
+const referencedWorks = new Set();
+const privateFields = new Set([
+  "account", "authorStudioHref", "reviewFormToken", "readerKey", "identity_key",
+  "access_token", "refresh_token", "session", "ticket",
+]);
+
+function visitorValue(key, value) {
+  assert.ok(!privateFields.has(key), "Unexpected account or authorization data");
+  if (typeof value === "string") {
+    assert.ok(!/^\s*(?:https?:|\/\/|javascript:)/i.test(value) && !value.includes("?ticket="),
+      "Unexpected remote or signed URL in the release bundle");
+    if (value.startsWith("/works/")) referencedWorks.add(value.slice(1));
+  }
+  return value;
+}
+
+function renderDocument(markup, page) {
+  const html = shell.replace('<div id="root"></div>', () => '<div id="root">' + markup + "</div>");
+  if (!page) return html.replace(clientTag, "");
+
+  const data = JSON.stringify(page).replaceAll("<", "\\u003c")
+    .replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+  const embedded = '<script type="application/json" id="moon-guest-page">' + data + "</script>";
+  return html.replace("</body>", () => "  " + embedded + "\n  </body>");
+}
+
+async function writePage(route, html) {
+  const path = join(output, route.slice(1), "index.html");
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, html);
+}
+
 await mkdir(output, { recursive: true });
 assert.deepEqual(await readdir(output), [], "Build into an empty directory");
+assert.ok(shell.includes(clientTag) && shell.includes('<div id="root"></div>'), "Unexpected reader HTML template");
+for (const path of [
+  ".nojekyll", "favicon.svg", "favicon.ico", "icons",
+  "moon-pages-assets/index-BeUkjgo_.js", "moon-pages-assets/index-Csbb9V-L.css",
+]) {
+  await cp(join(root, path), join(output, path), { recursive: true });
+}
+await cp(join(tools, "reader-entry.js"), join(output, "moon-pages-assets", "reader-entry.js"));
 
-function pageFile(path) { return join(output, path.slice(1), "index.html"); }
-async function writePage(path, html) {
-  const filename = pageFile(path);
-  await mkdir(dirname(filename), { recursive: true });
-  await writeFile(filename, html);
+for (const route of publicRoutes) {
+  const record = manifest.pages[route];
+  const expectedFile = join("pages", route.slice(1), "index.json");
+  assert.equal(record.file, expectedFile);
+  const bytes = await readFile(join(bundle, expectedFile));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), record.sha256, "Changed page " + route);
+  const content = JSON.parse(bytes.toString("utf8"), visitorValue);
+  assert.ok(typeof content.view === "string" && content.view !== "error", "Unavailable visitor page " + route);
+  if (route.startsWith("/read/vol-1/")) {
+    assert.equal(content.view, "chapter");
+    assert.ok(content.chapter.paragraphs.length > 0 && !content.canSave && !content.chapter.position);
+    assert.equal(content.narrationHref, "/works/reading/" + route.split("/").at(-1) + ".mp3");
+  }
+  const page = { path: route, content, role: "guest", hosted: false };
+  await writePage(route, renderDocument(renderGuest(page).replaceAll(guestLogin, ""), page));
 }
-// Copy only the runtime shell, icons and currently referenced application assets.
-for (const filename of ["favicon.svg", "favicon.ico", "icons", ".nojekyll"]) {
-  await cp(join(root, filename), join(output, filename), { recursive: true });
-}
-for (const match of shell.matchAll(/(?:href|src)="(\/moon-pages-assets\/[a-zA-Z0-9._-]+\.(?:js|css))"/g)) {
-  await mkdir(join(output, "moon-pages-assets"), { recursive: true });
-  await cp(join(root, match[1]), join(output, match[1]));
-}
-const allHtml = execFileSync("git", ["ls-files", "-z", "--", "index.html", "*/index.html"], { cwd: root, encoding: "utf8" })
-  .split("\0").filter(Boolean);
-assert.ok(allHtml.includes("auth/index.html") && allHtml.includes("read/vol-1/ch-25/index.html"));
-for (const path of allHtml) await writePage("/" + path.replace(/(?:^|\/)index\.html$/, ""), shell);
-await writeFile(join(output, "404.html"), shell);
-if (mode === "live-only") {
-  console.log("Published shell and account routes only. No guest snapshot or media in this artifact.");
-  process.exit(0);
-}
+assert.deepEqual([...referencedWorks].sort(), workFiles, "Incomplete media references in the visitor pages");
 
-async function mapLimit(items, limit, fn) {
-  let next = 0;
-  const worker = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
-  await Promise.all(Array.from({ length: Math.min(items.length, limit) }, worker));
-}
-const temporaryStatuses = new Set([408, 429, 500, 502, 503, 504]);
-async function readPublicResource(url, headers, timeoutMs) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    let delayMs = 2000 * 2 ** attempt;
-    try {
-      const response = await fetch(url, {
-        headers, redirect: "manual", signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (response.ok) {
-        const body = Buffer.from(await response.arrayBuffer());
-        return { response, body };
-      }
-      await response.body?.cancel();
-      if (!temporaryStatuses.has(response.status) || attempt === 3) return { response, body: null };
-      const hint = response.headers.get("retry-after");
-      if (hint) {
-        const wait = /^\d+$/.test(hint) ? Number(hint) * 1000 : Date.parse(hint) - Date.now();
-        if (Number.isFinite(wait)) delayMs = Math.max(delayMs, wait);
-        if (delayMs > 60000) return { response, body: null };
-      }
-    } catch (error) {
-      if (attempt === 3) throw error;
-    }
-    console.warn("Temporary failure reading the public source. Retrying in " + delayMs + " ms.");
-    await new Promise(resolve => setTimeout(resolve, delayMs));
-  }
-}
-
-function publicValue(key, value) {
-  if (["reviewFormToken", "authorStudioHref", "readerKey", "identity_key", "access_token"].includes(key)) {
-    throw new Error("Personal or management field in an anonymous page");
-  }
-  if (typeof value !== "string" || !value.startsWith("https://")) return value;
-  const url = new URL(value);
-  if (url.origin !== backend || !Object.hasOwn(approvedAssets, url.pathname) ||
-      url.username || url.password || url.hash || !url.searchParams.has("ticket")) {
-    throw new Error("Unexpected remote resource in an anonymous page");
-  }
-  seenMedia.set(url.pathname, value);
-  return "/works/" + approvedAssets[url.pathname].file;
-}
-async function readPage(path) {
-  const url = new URL("/api/pages/page", backend);
-  url.searchParams.set("path", path);
-  const { response, body } = await readPublicResource(url, { Origin: origin, Accept: "application/json" }, 45000);
-  if (!response.ok) throw new Error("Guest page " + path + " returned HTTP " + response.status);
-  const { data } = JSON.parse(body.toString("utf8"), publicValue);
-  assert.ok(data?.path === path && data.role === "guest" && data.hosted === false, "Expected guest response for " + path);
-  assert.ok(data.content?.view && data.content.view !== "error", "Unavailable guest page " + path);
-  if (data.content.view === "chapter") {
-    assert.ok(!data.content.canSave && !data.content.chapter.position && data.content.narrationHref);
-    assert.ok(data.content.chapter.paragraphs.length > 0);
-  }
-  pages.push(data);
-  return data.content;
-}
-const reading = await readPage("/read");
-const chapters = reading.volumes.flatMap(v => v.chapters.filter(c => c.canRead && !c.sample).map(c => "/read/" + v.slug + "/" + c.slug));
-assert.equal(chapters.length, 26, "Full review requires all 26 released chapters. Use live-only for withdrawal.");
-const people = await readPage("/characters");
-assert.equal(people.people.length, 9);
-const mediaDetails = [];
-for (const category of ["/music", "/art", "/films"]) {
-  const library = await readPage(category);
-  for (const item of library.entries) {
-    assert.ok(!item.sample && item.ready && item.canUse && item.contentHref);
-    mediaDetails.push(category + "/" + item.slug);
-  }
-}
-const details = people.people.map(p => "/characters/" + p.key).concat(chapters, mediaDetails);
-const loaded = new Set(pages.map(p => p.path));
-const remaining = [...basePages.filter(p => !loaded.has(p)), ...details, "/account"];
-const validPaths = new Set(allHtml.map(v => "/" + v.replace(/(?:^|\/)index\.html$/, "")));
-assert.ok(remaining.every(p => validPaths.has(p)), "Unexpected reader path");
-await mapLimit(remaining, 3, readPage);
-assert.equal(seenMedia.size, Object.keys(approvedAssets).length, "Guest data must include each expected display asset");
-
-// Download outside the reader's request path; only use registered files issued for this anonymous build.
-const scratch = await mkdtemp(join(tmpdir(), "moon-guest-assets-"));
-const blockSize = 8 * 1024 * 1024;
-async function downloadAsset(target) {
-  const item = approvedAssets[target], url = seenMedia.get(target);
-  const destination = join(output, "works", item.file);
-  const raw = join(scratch, basename(item.file));
-  const file = await open(raw, "wx");
+for (const file of workFiles) {
+  const source = join(bundle, file);
+  const record = manifest.works[file];
+  const info = await stat(source);
+  assert.ok(info.isFile() && info.size > 0 && info.size === record.bytes, "Incomplete work " + file);
   const hash = createHash("sha256");
-  try {
-    for (let offset = 0; offset < item.bytes; ) {
-      const ranged = item.bytes > 32 * 1024 * 1024;
-      const end = ranged ? Math.min(offset + blockSize, item.bytes) - 1 : item.bytes - 1;
-      const headers = ranged ? { Range: "bytes=" + offset + "-" + end } : {};
-      const { response, body: data } = await readPublicResource(url, headers, 90000);
-      assert.equal(response.status, ranged ? 206 : 200, "Unexpected HTTP status for " + item.file);
-      if (ranged) assert.equal(response.headers.get("content-range"), "bytes " + offset + "-" + end + "/" + item.bytes);
-      assert.equal(data.length, end - offset + 1, "Incomplete file " + item.file);
-      await file.writeFile(data);
-      hash.update(data);
-      offset += data.length;
-    }
-    assert.equal(hash.digest("hex"), item.sha256, "Checksum mismatch for " + item.file);
-  } finally { await file.close(); }
-  await mkdir(dirname(destination), { recursive: true });
-  if (extname(item.file) === ".webp") {
-    // Keep full display dimensions; the lighter WebP editions improve access on slow networks.
-    execFileSync("python3", [join(tools, "webp.py"), raw, destination]);
-  } else await copyFile(raw, destination);
+  for await (const chunk of createReadStream(source)) hash.update(chunk);
+  assert.equal(hash.digest("hex"), record.sha256, "Changed work " + file);
+  await cp(source, join(output, file));
 }
-try { await mapLimit([...seenMedia.keys()], 3, downloadAsset); }
-finally { await rm(scratch, { recursive: true, force: true }); }
 
-for (const page of pages) {
-  const json = JSON.stringify(page).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
-  const embedded = '<script type="application/json" id="moon-guest-page">' + json + "</script>";
-  const html = shell.replace(/<noscript>[\s\S]*?<\/noscript>/, "")
-    .replace('<div id="root"></div>', () => '<div id="root">' + renderGuest(page) + "</div>\n" + embedded);
-  assert.ok(!html.includes("?ticket=") && !html.includes("/api/pages/stream/"), "Unexpected live ticket");
-  await writePage(page.path, html);
-}
+const readerNotice = renderDocument(
+  '<main class="container page ref-interior-page">' +
+    '<div class="page-heading"><p class="eyebrow">MOON ARROW</p><h1>免登入閱覽</h1></div>' +
+    '<section class="panel"><p>你可以直接閱讀本站已公開的章節，收聽朗讀與 OST，觀看 PV、角色圖、畫廊和世界地圖。</p>' +
+    '<p>本站的會員登入、閱讀進度同步和授權下載目前暫停。</p>' +
+    '<p><a class="button" href="/read/">前往章節目錄</a> <a class="button" href="/">返回首頁</a></p></section>' +
+  '</main>',
+);
+for (const route of legacyRoutes) await writePage(route, readerNotice);
+await writeFile(join(output, "404.html"), renderDocument(
+  '<main class="container page ref-interior-page"><h1>找不到此頁面</h1>' +
+    '<p><a class="button" href="/">返回首頁</a> <a class="button" href="/read/">前往章節目錄</a></p></main>',
+));
+
 async function siteBytes(dir) {
   let size = 0;
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const child = join(dir, entry.name);
-    size += entry.isDirectory() ? await siteBytes(child) : (await stat(child)).size;
+    const path = join(dir, entry.name);
+    size += entry.isDirectory() ? await siteBytes(path) : (await stat(path)).size;
   }
   return size;
 }
 const total = await siteBytes(output);
-assert.ok(total <= 1000000000, "GitHub Pages publication exceeds 1 GB: " + total);
-console.log("Verified " + pages.length + " visitor pages and " + seenMedia.size + " original asset checksums; published size " + total + " bytes.");
+assert.ok(total <= 1_000_000_000, "GitHub Pages publication exceeds 1 GB: " + total);
+console.log("Verified " + publicRoutes.length + " visitor pages and " + workFiles.length +
+  " public works from the GitHub Release bundle. Published size: " + total + " bytes.");
