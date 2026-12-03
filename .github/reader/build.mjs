@@ -6,6 +6,8 @@ import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderNotice } from "./notices.mjs";
+import { publicMarkup, publicModule } from "./standalone-ui.mjs";
 
 const tools = dirname(fileURLToPath(import.meta.url));
 const root = resolve(tools, "../..");
@@ -17,7 +19,9 @@ const bundle = resolve(bundlePath);
 const output = resolve(outputPath);
 const shell = await readFile(join(root, "index.html"), "utf8");
 const clientTag = '<script type="module" src="/moon-pages-assets/reader-entry.js"></script>';
-const guestLogin = '<a class="button" href="/account/">登入</a>';
+const siteName = "月矢 / MOON ARROW";
+const sectionTitles = { "/read": "閱讀", "/characters": "人物檔案", "/world": "世界", "/world/map": "世界地圖",
+  "/systems": "系統", "/art": "名場面／畫廊", "/music": "音樂", "/films": "映像" };
 const legacyRoutes = new Set(["/account", "/account/downloads", "/auth"]);
 
 const manifest = JSON.parse(await readFile(join(bundle, "manifest.json"), "utf8"));
@@ -49,9 +53,13 @@ function visitorValue(key, value) {
   return value;
 }
 
-function renderDocument(markup, page) {
-  const html = shell.replace('<div id="root"></div>', () => '<div id="root">' + markup + "</div>");
-  if (!page) return html.replace(clientTag, "");
+function renderDocument(markup, title, script, page) {
+  const escaped = title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const html = shell.replace("<title>" + siteName + "</title>", () =>
+    "<title>" + (escaped ? escaped + " | " : "") + siteName + "</title>")
+    .replace(clientTag, '<script type="module" src="/moon-pages-assets/' + script + '"></script>')
+    .replace('<div id="root"></div>', () => '<div id="root">' + markup + "</div>");
+  if (!page) return html;
 
   const data = JSON.stringify(page).replaceAll("<", "\\u003c")
     .replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
@@ -68,13 +76,27 @@ async function writePage(route, html) {
 await mkdir(output, { recursive: true });
 assert.deepEqual(await readdir(output), [], "Build into an empty directory");
 assert.ok(shell.includes(clientTag) && shell.includes('<div id="root"></div>'), "Unexpected reader HTML template");
-for (const path of [
-  ".nojekyll", "favicon.svg", "favicon.ico", "icons",
-  "moon-pages-assets/index-BeUkjgo_.js", "moon-pages-assets/index-Csbb9V-L.css",
-]) {
+for (const path of [".nojekyll", "favicon.svg", "favicon.ico", "icons", "moon-pages-assets/index-Csbb9V-L.css"]) {
   await cp(join(root, path), join(output, path), { recursive: true });
 }
-await cp(join(tools, "reader-entry.js"), join(output, "moon-pages-assets", "reader-entry.js"));
+
+const assetDir = join(output, "moon-pages-assets");
+async function publishScript(name, code) {
+  const digest = createHash("sha256").update(code).digest("hex").slice(0, 16);
+  const filename = name + "-" + digest + ".js";
+  await writeFile(join(assetDir, filename), code);
+  return filename;
+}
+const archivedClient = "index-BeUkjgo_.js";
+const uiName = await publishScript("reader-ui", publicModule(await readFile(join(root, "moon-pages-assets", archivedClient), "utf8")));
+const entry = await readFile(join(tools, "reader-entry.js"), "utf8");
+assert.ok(entry.includes('"./reader-ui.js"'), "Unknown reader module import");
+const readerScript = await publishScript("reader-entry", entry.replace('"./reader-ui.js"', JSON.stringify("./" + uiName)));
+const noticeScript = await publishScript("visitor-notice", await readFile(join(tools, "notices.mjs"), "utf8"));
+// Previous HTML and entry modules may still be cached during a deployment.
+for (const name of ["reader-entry.js", archivedClient]) {
+  await writeFile(join(assetDir, name), 'import "./' + readerScript + '";\n');
+}
 
 for (const route of publicRoutes) {
   const record = manifest.pages[route];
@@ -90,7 +112,10 @@ for (const route of publicRoutes) {
     assert.equal(content.narrationHref, "/works/reading/" + route.split("/").at(-1) + ".mp3");
   }
   const page = { path: route, content, role: "guest", hosted: false };
-  await writePage(route, renderDocument(renderGuest(page).replaceAll(guestLogin, ""), page));
+  const title = route === "/" ? "" : content.chapter?.title ?? content.person?.title ?? content.item?.title ?? sectionTitles[route];
+  assert.equal(typeof title, "string", "Missing page title for " + route);
+  const markup = publicMarkup(renderGuest(page), content.view);
+  await writePage(route, renderDocument(markup, title, readerScript, page));
 }
 assert.deepEqual([...referencedWorks].sort(), workFiles, "Incomplete media references in the visitor pages");
 
@@ -105,19 +130,11 @@ for (const file of workFiles) {
   await cp(source, join(output, file));
 }
 
-const readerNotice = renderDocument(
-  '<main class="container page ref-interior-page">' +
-    '<div class="page-heading"><p class="eyebrow">MOON ARROW</p><h1>免登入閱覽</h1></div>' +
-    '<section class="panel"><p>你可以直接閱讀本站已公開的章節，收聽朗讀與 OST，觀看 PV、角色圖、畫廊和世界地圖。</p>' +
-    '<p>本站的會員登入、閱讀進度同步和授權下載目前暫停。</p>' +
-    '<p><a class="button" href="/read/">前往章節目錄</a> <a class="button" href="/">返回首頁</a></p></section>' +
-  '</main>',
-);
+const guest = renderNotice("guest");
+const readerNotice = renderDocument(guest.markup, guest.title, noticeScript);
 for (const route of legacyRoutes) await writePage(route, readerNotice);
-await writeFile(join(output, "404.html"), renderDocument(
-  '<main class="container page ref-interior-page"><h1>找不到此頁面</h1>' +
-    '<p><a class="button" href="/">返回首頁</a> <a class="button" href="/read/">前往章節目錄</a></p></main>',
-));
+const missing = renderNotice("missing");
+await writeFile(join(output, "404.html"), renderDocument(missing.markup, missing.title, noticeScript));
 
 async function siteBytes(dir) {
   let size = 0;
